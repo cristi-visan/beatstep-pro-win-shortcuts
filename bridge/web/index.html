@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BeatStep Bridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2318191f'/%3E%3Crect x='3' y='9' width='4' height='4' rx='1' fill='%23ff8a3d'/%3E%3Crect x='9' y='9' width='4' height='4' rx='1' fill='%23464a54'/%3E%3Ccircle cx='5' cy='5' r='2' fill='%23d2d4da'/%3E%3Ccircle cx='11' cy='5' r='2' fill='%23d2d4da'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><i></i><i class="on"></i><i class="on"></i><i></i></span>
+    <div>
+      <h1>BeatStep Bridge</h1>
+      <span class="sub">BeatStep Pro → Windows shortcuts</span>
+    </div>
+  </div>
+  <div class="status">
+    <span id="deviceChip" class="chip">Looking for BeatStep Pro…</span>
+    <span id="appChip" class="chip muted" title="The app Windows says is in front. Profiles switch on this.">Focused: –</span>
+    <button id="pauseBtn" class="btn ghost" type="button">Pause</button>
+    <button id="settingsBtn" class="btn ghost" type="button" aria-label="Settings">Settings</button>
+  </div>
+</header>
+
+<nav class="profiles" aria-label="Profiles">
+  <div id="profileTabs" class="tabs" role="tablist"></div>
+  <button id="addProfileBtn" class="btn ghost small" type="button">+ App profile</button>
+  <div id="profileInfo" class="profile-info"></div>
+</nav>
+
+<main class="layout">
+  <section class="stage">
+    <div id="banner" class="banner" hidden></div>
+
+    <div class="device" id="device" aria-label="BeatStep Pro">
+      <div class="device-left">
+        <div class="maker">BeatStep Pro</div>
+        <div id="transport" class="transport"></div>
+        <div class="mode-hint">Use <b>CNTRL</b> mode</div>
+      </div>
+      <div class="device-right">
+        <div id="knobs" class="knobs"></div>
+        <div id="steps" class="steps"></div>
+        <div id="pads" class="pads"></div>
+      </div>
+    </div>
+
+    <div class="learn-row">
+      <span class="label">Teach the app your controls:</span>
+      <button class="btn small" data-wizard="pads" type="button">Learn all pads</button>
+      <button class="btn small" data-wizard="knobs" type="button">Learn all knobs</button>
+      <button class="btn small" data-wizard="steps" type="button">Learn step buttons</button>
+      <button class="btn small" data-wizard="transport" type="button">Learn transport</button>
+    </div>
+
+    <section class="monitor">
+      <div class="monitor-head">
+        <h2>MIDI monitor</h2>
+        <button id="clearLog" class="btn ghost small" type="button">Clear</button>
+      </div>
+      <ol id="log" class="log" aria-live="polite"></ol>
+    </section>
+  </section>
+
+  <aside class="inspector" id="inspector" aria-label="Selected control"></aside>
+</main>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+
+<dialog id="profileDialog" class="dialog">
+  <form method="dialog" id="profileForm">
+    <h2 id="profileDialogTitle">New app profile</h2>
+    <label class="field">Name
+      <input name="name" required maxlength="60" placeholder="VS Code">
+    </label>
+    <label class="field">Apps (exe names)
+      <input name="apps" placeholder="code.exe, cursor.exe">
+      <span class="hint">When one of these is the focused app, this profile is used.</span>
+    </label>
+    <div class="field">
+      <span>Recently focused apps</span>
+      <div id="recentApps" class="chips"></div>
+    </div>
+    <label class="check">
+      <input type="checkbox" name="inherit" checked>
+      Controls without an action here fall back to Default
+    </label>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger ghost" id="deleteProfileBtn">Delete profile</button>
+      <span class="spacer"></span>
+      <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+      <button value="ok" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="settingsDialog" class="dialog">
+  <form method="dialog" id="settingsForm">
+    <h2>Settings</h2>
+    <label class="check">
+      <input type="checkbox" name="autostart"> Start with Windows (in the tray)
+    </label>
+    <label class="check">
+      <input type="checkbox" name="open_editor_on_start"> Open this editor when the app starts
+    </label>
+    <label class="field">MIDI device name contains
+      <input name="device_match" placeholder="beatstep">
+      <span class="hint">Ports whose name contains this text are used.</span>
+    </label>
+    <label class="field">Editor port
+      <input name="port" type="number" min="1024" max="65535">
+      <span class="hint">Takes effect after restarting the app.</span>
+    </label>
+    <p class="hint" id="configPath"></p>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button value="cancel" class="btn ghost" formnovalidate>Cancel</button>
+      <button value="ok" class="btn primary">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>
