@@ -132,6 +132,13 @@ def _make_handler(app, port: int):
                 except Exception as ex:
                     apps, _ = [], ex
                 return self._json({"apps": apps})
+            if path == "/api/start-apps":
+                try:
+                    apps = app.executor.backend.start_apps(refresh="refresh=1" in self.path)
+                except Exception as ex:
+                    log.warning("start apps failed: %s", ex)
+                    apps = []
+                return self._json({"apps": apps})
             if path == "/api/events":
                 return self._sse()
             if path == "/":

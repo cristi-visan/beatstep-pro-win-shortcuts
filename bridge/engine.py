@@ -144,6 +144,9 @@ class Engine:
             if not L or L["token"] is not token or not L["identity"]:
                 return
             self._learn = None
+            # map it right away so messages arriving before the save are recognised
+            self._index = {k: v for k, v in self._index.items() if v != L["slot"]}
+            self._index[L["identity"]] = L["slot"]
         slot, identity = L["slot"], L["identity"]
         mode = guess_encoder_mode(L["values"]) if is_encoder_slot(slot) else "absolute"
         self.bind(slot, identity, mode)

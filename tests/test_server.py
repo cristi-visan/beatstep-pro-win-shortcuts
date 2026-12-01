@@ -72,6 +72,14 @@ def test_inject_and_learn(app):
     assert app.store.get()["bindings"]["p5"]["midi"] == "note:10:40"
 
 
+def test_start_apps(app):
+    status, r = req(app, "/api/start-apps")
+    assert status == 200 and isinstance(r["apps"], list)
+    if r["apps"]:
+        a = r["apps"][0]
+        assert a["name"] and a["target"]
+
+
 def test_path_traversal_blocked(app):
     status, _ = req(app, "/../config.py")
     assert status == 404

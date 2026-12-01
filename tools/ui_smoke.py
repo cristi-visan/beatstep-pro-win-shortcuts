@@ -56,7 +56,11 @@ with sync_playwright() as p:
     # pad 2: launch app
     page.click('.ctl[data-slot="p2"]')
     page.select_option('select[aria-label="Action type"]', "launch")
-    page.fill('input[placeholder^="notepad"]', "notepad")
+    page.wait_for_selector(".app-list button")
+    page.fill('input[type=search]', "spot")
+    page.keyboard.press("Enter")
+    page.wait_for_selector(".picker .picked")
+    page.screenshot(path=f"{OUT}/05-picker.png")
 
     # learn knob 1 with relative #1 values
     page.click('.ctl[data-slot="k1"]')
@@ -98,7 +102,9 @@ with sync_playwright() as p:
     cfg = state()["config"]
     default, code = cfg["profiles"]
     assert default["actions"]["p1"] == {"type": "hotkey", "keys": "media_play_pause", "label": "Play"}, default
-    assert default["actions"]["p2"]["target"] == "notepad"
+    assert default["actions"]["p2"]["target"] == "explorer.exe", default["actions"]["p2"]
+    assert default["actions"]["p2"]["args"].startswith("shell:AppsFolder\\SpotifyAB"), default["actions"]["p2"]
+    assert default["actions"]["p2"]["label"] == "Spotify"
     assert default["actions"]["p3"]["keys"] == "ctrl+shift+m", default["actions"]["p3"]
     assert default["actions"]["k1"]["type"] == "volume"
     assert code["apps"] == ["code.exe"] and code["actions"]["p1"]["keys"] == "ctrl+shift+p", code

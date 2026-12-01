@@ -51,5 +51,16 @@ class StubBackend:
     def audio_apps(self):
         return ["spotify.exe", "chrome.exe"]
 
+    def start_apps(self, refresh=False):
+        sample = [("Ableton Live 12 Trial", "{6D809377-6AF0-444B-8957-A3773F02200E}\\Ableton\\Live 12 Trial\\Program\\Ableton Live 12 Trial.exe"),
+                  ("Calculator", "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"),
+                  ("Google Chrome", "Chrome"),
+                  ("Notepad", "Microsoft.WindowsNotepad_8wekyb3d8bbwe!App"),
+                  ("Slack", "com.squirrel.slack.slack"),
+                  ("Spotify", "SpotifyAB.SpotifyMusic_zpdnekdrzrea0!Spotify"),
+                  ("Visual Studio Code", "Microsoft.VisualStudioCode"),
+                  ("WhatsApp", "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App")]
+        return [{"name": n, "target": "explorer.exe", "args": f"shell:AppsFolder\\{i}", "id": i} for n, i in sample]
+
     def close(self):
         pass

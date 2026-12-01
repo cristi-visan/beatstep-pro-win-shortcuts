@@ -173,7 +173,9 @@ function summarize(a) {
   switch (a.type) {
     case "hotkey": return prettyKeys(a.keys) || "Shortcut";
     case "text": return `“${(a.text || "").split("\n")[0].slice(0, 18)}”`;
-    case "launch": return base(a.target).replace(/\.exe$/i, "") || "Launch";
+    case "launch":
+      if ((a.args || "").startsWith("shell:AppsFolder\\")) return a.args.split("\\").pop().split("!")[0].split(/[._]/).filter(Boolean).slice(-1)[0] || "App";
+      return base(a.target).replace(/\.(exe|lnk)$/i, "") || "Launch";
     case "open": {
       try { return new URL(a.target).hostname.replace(/^www\./, ""); } catch { return base(a.target) || "Open"; }
     }
@@ -417,6 +419,7 @@ function renderInspector() {
       }, PRESETS.map(([v, n]) => el("option", { value: v }, n)));
       sec.append(el("label", { class: "field" }, el("span", { text: "Common shortcuts" }), presetSel));
     }
+    if (own.type === "launch") sec.append(appPicker(own));
     for (const f of FIELDS[own.type] || []) sec.append(fieldFor(own, f));
     sec.append(fieldFor(own, { k: "label", label: s.type === "pad" ? "Name on the pad (optional)" : "Name (optional)", placeholder: summarize({ ...own, label: "" }) }));
     if (NOTES[own.type]) sec.append(el("p", { class: "hint", text: NOTES[own.type] }));
@@ -426,6 +429,69 @@ function renderInspector() {
       el("button", { class: "btn small ghost danger", type: "button", onclick: () => { delete prof.actions[slotId]; changed(); renderInspector(); } }, "Remove action")));
   }
   box.append(sec);
+}
+
+/* ----------------------------------------------------- Start menu picker */
+S.startApps = null;
+function loadStartApps(refresh) {
+  if (!refresh && S.startApps) return Promise.resolve(S.startApps);
+  return fetch("/api/start-apps" + (refresh ? "?refresh=1" : ""), { cache: "no-store" })
+    .then(r => r.json()).then(d => (S.startApps = d.apps || []));
+}
+
+function appPicker(action) {
+  const search = el("input", { type: "search", placeholder: "Search apps… (e.g. spotify)", "aria-label": "Search Start menu apps", autocomplete: "off" });
+  const list = el("ul", { class: "app-list", role: "listbox", "aria-label": "Start menu apps" });
+  const status = el("span", { class: "hint", text: "Loading apps from the Start menu…" });
+  const choose = a => {
+    const prevName = action._picked;
+    action.target = a.target;
+    action.args = a.args || "";
+    delete action.cwd;
+    if (!action.label || action.label === prevName) action.label = a.name;
+    action._picked = a.name;
+    changed();
+    renderInspector();
+    toast(`${a.name} selected`, "ok");
+  };
+  const render = () => {
+    const apps = S.startApps || [];
+    const q = search.value.trim().toLowerCase();
+    const words = q.split(/\s+/).filter(Boolean);
+    const hits = apps.filter(a => words.every(w => a.name.toLowerCase().includes(w)));
+    hits.sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)));
+    list.replaceChildren(...hits.slice(0, 60).map(a => el("li", {},
+      el("button", { type: "button", role: "option", onclick: () => choose(a), title: `${a.target} ${a.args || ""}`.trim() },
+        el("span", { class: "app-name", text: a.name }),
+        a.id && a.id.includes("!") ? el("span", { class: "app-kind", text: "Store app" }) : null))));
+    status.textContent = apps.length
+      ? (hits.length ? `${hits.length} app${hits.length === 1 ? "" : "s"}${hits.length > 60 ? " (showing 60)" : ""}` : "No app matches. Check the spelling, or fill in Program below.")
+      : "No apps found.";
+  };
+  search.addEventListener("input", render);
+  search.addEventListener("keydown", e => {
+    if (e.key === "Enter") { e.preventDefault(); list.querySelector("button")?.click(); }
+    if (e.key === "ArrowDown") { e.preventDefault(); list.querySelector("button")?.focus(); }
+  });
+  list.addEventListener("keydown", e => {
+    const items = [...list.querySelectorAll("button")];
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" && i < items.length - 1) { e.preventDefault(); items[i + 1].focus(); }
+    if (e.key === "ArrowUp") { e.preventDefault(); (i > 0 ? items[i - 1] : search).focus(); }
+  });
+  const refresh = el("button", { class: "btn ghost small", type: "button", onclick: () => {
+    status.textContent = "Refreshing…";
+    loadStartApps(true).then(render).catch(() => { status.textContent = "Could not list apps."; });
+  } }, "Refresh");
+  loadStartApps(false).then(render).catch(() => { status.textContent = "Could not list apps."; });
+  if (!action.target) setTimeout(() => search.focus(), 0);
+  const current = action.target
+    ? el("div", { class: "picked" }, "Launches: ", el("b", { text: action.label || summarize(action) }))
+    : null;
+  return el("div", { class: "field picker" },
+    el("div", { class: "row" }, el("span", { text: "Pick from Start menu" }), el("span", { class: "spacer" }), refresh),
+    current, search, list, status,
+    el("span", { class: "hint", text: "Or fill in a program path yourself below." }));
 }
 
 function defaultsFor(type, prev) {

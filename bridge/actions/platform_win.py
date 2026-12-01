@@ -4,6 +4,7 @@ pycaw for per-app volume, WMI (via PowerShell) for laptop screen brightness."""
 from __future__ import annotations
 
 import ctypes
+import json
 import logging
 import os
 import subprocess
@@ -67,6 +68,31 @@ kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
 shell32.ShellExecuteW.argtypes = (wintypes.HWND, wintypes.LPCWSTR, wintypes.LPCWSTR,
                                   wintypes.LPCWSTR, wintypes.LPCWSTR, ctypes.c_int)
 shell32.ShellExecuteW.restype = ctypes.c_void_p
+
+
+def _scan_start_menu() -> list[dict]:
+    roots = [os.path.join(os.environ.get("ProgramData", r"C:\ProgramData"), r"Microsoft\Windows\Start Menu\Programs"),
+             os.path.join(os.environ.get("APPDATA", ""), r"Microsoft\Windows\Start Menu\Programs")]
+    apps = []
+    for root in roots:
+        for dirpath, _dirs, files in os.walk(root):
+            for f in files:
+                if f.lower().endswith(".lnk"):
+                    apps.append({"name": f[:-4], "target": os.path.join(dirpath, f), "args": ""})
+    return apps
+
+
+def _tidy_apps(apps: list[dict]) -> list[dict]:
+    """Drop uninstallers/readmes, dedupe by name, sort."""
+    skip = ("uninstall", "readme", "release notes", "documentation", "help", "license")
+    seen, out = set(), []
+    for a in apps:
+        low = a["name"].lower()
+        if any(low.startswith(s) for s in skip) or low in seen:
+            continue
+        seen.add(low)
+        out.append(a)
+    return sorted(out, key=lambda a: a["name"].lower())
 
 
 def _key(vk: int, up: bool) -> INPUT:
@@ -249,10 +275,38 @@ class WindowsBackend:
             self._bright_pending += delta
         self._bright_event.set()
 
-    def _ps(self, script: str) -> str:
+    def _ps(self, script: str, timeout: int = 10) -> str:
         r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                           capture_output=True, text=True, timeout=10, creationflags=CREATE_NO_WINDOW)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace",
+                           timeout=timeout, creationflags=CREATE_NO_WINDOW)
         return r.stdout.strip()
+
+    # ---------------------------------------------------------- start menu
+    def start_apps(self, refresh: bool = False) -> list[dict]:
+        """Apps from the Start menu as launch targets. Uses Get-StartApps (covers
+        Store apps too); falls back to scanning the Start Menu shortcut folders."""
+        cached = getattr(self, "_start_apps_cache", None)
+        if cached and not refresh and time.monotonic() - cached[1] < 300:
+            return cached[0]
+        apps: list[dict] = []
+        try:
+            out = self._ps("[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "
+                           "Get-StartApps | Select-Object Name,AppID | ConvertTo-Json -Compress", timeout=30)
+            data = json.loads(out) if out else []
+            if isinstance(data, dict):
+                data = [data]
+            for item in data:
+                name, app_id = (item.get("Name") or "").strip(), (item.get("AppID") or "").strip()
+                if name and app_id:
+                    apps.append({"name": name, "target": "explorer.exe",
+                                 "args": f"shell:AppsFolder\\{app_id}", "id": app_id})
+        except Exception as e:
+            log.warning("Get-StartApps failed, scanning Start Menu folders instead: %s", e)
+        if not apps:
+            apps = _scan_start_menu()
+        apps = _tidy_apps(apps)
+        self._start_apps_cache = (apps, time.monotonic())
+        return apps
 
     def _brightness_worker(self):
         while True:

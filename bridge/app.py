@@ -189,6 +189,9 @@ def selftest(out_path: str | None) -> int:
         report["backend"] = backend.name
         report["foreground"] = backend.foreground_exe()
         report["audio_apps"] = backend.audio_apps()
+        start_apps = backend.start_apps()
+        report["start_apps_count"] = len(start_apps)
+        report["start_apps_sample"] = start_apps[:3]
         from .actions.keys import parse_combo
         report["parse"] = parse_combo("ctrl+shift+m")
         import pystray  # noqa: F401
