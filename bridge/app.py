@@ -110,6 +110,14 @@ class BridgeApp:
         if self.midi:
             self.midi.start()
         self.engine.start_foreground_tracker()
+        # warm the Start menu app list (PowerShell takes a few seconds the first time)
+        threading.Thread(target=self._warm_start_apps, daemon=True).start()
+
+    def _warm_start_apps(self) -> None:
+        try:
+            self.executor.backend.start_apps()
+        except Exception as e:
+            log.warning("could not list Start menu apps: %s", e)
 
     def quit(self) -> None:
         self.stopping = True

@@ -141,6 +141,7 @@ class WindowsBackend:
         self._bright_pending = 0
         self._bright_value: tuple[int, float] | None = None
         self._bright_event = threading.Event()
+        self._start_apps_lock = threading.Lock()
         threading.Thread(target=self._brightness_worker, name="brightness", daemon=True).start()
 
     # ----------------------------------------------------------- keyboard
@@ -285,9 +286,13 @@ class WindowsBackend:
     def start_apps(self, refresh: bool = False) -> list[dict]:
         """Apps from the Start menu as launch targets. Uses Get-StartApps (covers
         Store apps too); falls back to scanning the Start Menu shortcut folders."""
-        cached = getattr(self, "_start_apps_cache", None)
-        if cached and not refresh and time.monotonic() - cached[1] < 300:
-            return cached[0]
+        with self._start_apps_lock:   # one PowerShell run at a time; others reuse its result
+            cached = getattr(self, "_start_apps_cache", None)
+            if cached and not refresh and time.monotonic() - cached[1] < 300:
+                return cached[0]
+            return self._load_start_apps()
+
+    def _load_start_apps(self) -> list[dict]:
         apps: list[dict] = []
         try:
             out = self._ps("[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; "

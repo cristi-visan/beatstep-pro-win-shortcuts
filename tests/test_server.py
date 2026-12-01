@@ -19,13 +19,13 @@ def app(tmp_path, monkeypatch):
     a.quit()
 
 
-def req(app, path, method="GET", body=None, headers=None):
+def req(app, path, method="GET", body=None, headers=None, timeout=3):
     h = {"Content-Type": "application/json", "X-BSB": "1"}
     h.update(headers or {})
     r = urllib.request.Request(f"http://127.0.0.1:{app.server.port}{path}", method=method, headers=h,
                                data=None if body is None else json.dumps(body).encode())
     try:
-        with urllib.request.urlopen(r, timeout=3) as resp:
+        with urllib.request.urlopen(r, timeout=timeout) as resp:
             return resp.status, json.load(resp)
     except urllib.error.HTTPError as e:
         return e.code, json.load(e)
@@ -73,7 +73,7 @@ def test_inject_and_learn(app):
 
 
 def test_start_apps(app):
-    status, r = req(app, "/api/start-apps")
+    status, r = req(app, "/api/start-apps", timeout=60)  # PowerShell cold start on CI
     assert status == 200 and isinstance(r["apps"], list)
     if r["apps"]:
         a = r["apps"][0]
