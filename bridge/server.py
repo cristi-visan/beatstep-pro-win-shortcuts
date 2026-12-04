@@ -38,6 +38,10 @@ class EventHub:
             self._clients.append(q)
         return q
 
+    @property
+    def has_clients(self) -> bool:
+        return bool(self._clients)
+
     def unsubscribe(self, q) -> None:
         with self._lock:
             if q in self._clients:
@@ -115,6 +119,7 @@ def _make_handler(app, port: int):
                 "status": {"ports": e.ports, "paused": e.paused, "foreground": e.current_app,
                            "midi_error": app.midi.error if app.midi else None,
                            "autostart": app.autostart_enabled(),
+                           "synth_active": app.synth_active(),
                            "config_path": str(app.store.path)},
                 "recent_apps": list(e.recent_apps),
             }
@@ -140,7 +145,9 @@ def _make_handler(app, port: int):
                     apps = []
                 return self._json({"apps": apps})
             if path == "/api/events":
-                return self._sse()
+                return self._sse(app.hub)
+            if path == "/api/midi-raw":
+                return self._sse(app.raw_hub)
             if path == "/":
                 path = "/index.html"
             f = (root / path.lstrip("/")).resolve()
@@ -157,8 +164,8 @@ def _make_handler(app, port: int):
             self.end_headers()
             self.wfile.write(data)
 
-        def _sse(self):
-            q = app.hub.subscribe()
+        def _sse(self, hub):
+            q = hub.subscribe()
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-store")
@@ -177,7 +184,7 @@ def _make_handler(app, port: int):
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
                 pass
             finally:
-                app.hub.unsubscribe(q)
+                hub.unsubscribe(q)
 
         # ------------------------------------------------------ POST/PUT
         def _write_guard(self) -> bool:
@@ -205,6 +212,18 @@ def _make_handler(app, port: int):
                     return self._json({"error": str(ex)}, 400)
                 app.on_settings_changed(cfg)
                 return self._json({"ok": True, "config": cfg})
+            if self.path == "/api/synth":
+                try:
+                    body = self._body()
+                    if not isinstance(body, dict):
+                        raise ValueError("expected an object")
+
+                    def apply(cfg):
+                        cfg["synth"] = body
+                    app.store.update(apply)
+                except (ValueError, json.JSONDecodeError) as ex:
+                    return self._json({"error": str(ex)}, 400)
+                return self._json({"ok": True})
             self._json({"error": "not found"}, 404)
 
         def do_POST(self):
@@ -243,8 +262,11 @@ def _make_handler(app, port: int):
                     e.set_paused(bool(body.get("paused")))
                 elif p == "/api/autostart":
                     app.set_autostart(bool(body.get("enabled")))
+                elif p == "/api/synth/heartbeat":
+                    app.synth_heartbeat()
+                    return self._json({"ok": True})
                 elif p == "/api/inject" and app.dev_mode:
-                    e.handle_raw([int(x) for x in body.get("data", [])], "virtual")
+                    app.on_midi([int(x) for x in body.get("data", [])], "virtual")
                 else:
                     return self._json({"error": "not found"}, 404)
             except ValueError as ex:

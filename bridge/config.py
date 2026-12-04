@@ -120,6 +120,14 @@ def normalize(cfg: dict) -> dict:
     else:  # keep Default first
         profiles.sort(key=lambda p: p["id"] != "default")
     out["profiles"] = profiles
+
+    synth = cfg.get("synth")
+    if isinstance(synth, dict):
+        try:
+            if len(json.dumps(synth)) < 50_000:
+                out["synth"] = synth
+        except (TypeError, ValueError):
+            pass
     return out
 
 

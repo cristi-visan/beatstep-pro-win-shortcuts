@@ -9,6 +9,22 @@ focused app (e.g. VS Code, Photoshop).
 It runs in the system tray and has a visual editor in your browser at
 <http://127.0.0.1:8765>.
 
+## Synth
+
+The **Synth** screen (tab at the top of the editor) turns the BeatStep Pro into a
+groovebox, with no DAW needed:
+
+- **SEQ1 → Bass** (Sub, Acid, Growl, Pulse), **SEQ2 → Melody** (Handpan, Glass,
+  Pluck, Pad, Dark lead), **DRUM → Drums** (Electronic, Industrial, Organic kits).
+- Each voice has four controls: **Tone**, **Shape**, **Character**, **Space**, plus
+  master Volume, Reverb, Delay (synced to the BeatStep's clock) and Drive.
+- In **CNTRL** mode the 16 knobs control the sound (K1–K16, using the knobs you
+  taught on the Shortcuts screen) and the pads play a **live handpan** in a
+  chosen scale (Kurd, Celtic, Hijaz, Amara, Integral, Sabye).
+- Everything is synthesized (no samples). Shortcuts pause while the Synth screen
+  is open. No BeatStep at hand? Play with the mouse, the laptop keyboard or the
+  demo loop.
+
 ## Install
 
 1. Download `BeatStepBridge.exe` from the latest [release](../../releases).

@@ -6,6 +6,7 @@
 <title>BeatStep Bridge</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2318191f'/%3E%3Crect x='3' y='9' width='4' height='4' rx='1' fill='%23ff8a3d'/%3E%3Crect x='9' y='9' width='4' height='4' rx='1' fill='%23464a54'/%3E%3Ccircle cx='5' cy='5' r='2' fill='%23d2d4da'/%3E%3Ccircle cx='11' cy='5' r='2' fill='%23d2d4da'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="synth.css">
 </head>
 <body>
 <header class="top">
@@ -13,7 +14,10 @@
     <span class="logo" aria-hidden="true"><i></i><i class="on"></i><i class="on"></i><i></i></span>
     <div>
       <h1>BeatStep Bridge</h1>
-      <span class="sub">BeatStep Pro → Windows shortcuts</span>
+      <nav class="modes" aria-label="Mode">
+        <a href="/" aria-current="page">Shortcuts</a>
+        <a href="/synth.html">Synth</a>
+      </nav>
     </div>
   </div>
   <div class="status">
@@ -32,6 +36,10 @@
 
 <main class="layout">
   <section class="stage">
+    <div id="synthBanner" class="synth-banner" hidden>
+      <span class="grow">The Synth screen is open, so shortcuts are paused while you play. They come back a few seconds after you close it.</span>
+      <a class="btn small" href="/synth.html">Go to Synth</a>
+    </div>
     <div id="banner" class="banner" hidden></div>
 
     <div class="device" id="device" aria-label="BeatStep Pro">

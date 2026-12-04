@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Synth · BeatStep Bridge</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2318191f'/%3E%3Crect x='3' y='9' width='4' height='4' rx='1' fill='%23ff8a3d'/%3E%3Crect x='9' y='9' width='4' height='4' rx='1' fill='%23464a54'/%3E%3Ccircle cx='5' cy='5' r='2' fill='%23d2d4da'/%3E%3Ccircle cx='11' cy='5' r='2' fill='%23d2d4da'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="synth.css">
+</head>
+<body class="synth-page">
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><i></i><i class="on"></i><i class="on"></i><i></i></span>
+    <div>
+      <h1>BeatStep Bridge</h1>
+      <nav class="modes" aria-label="Mode">
+        <a href="/">Shortcuts</a>
+        <a href="/synth.html" aria-current="page">Synth</a>
+      </nav>
+    </div>
+  </div>
+  <div class="status">
+    <span id="midiChip" class="chip">Connecting…</span>
+    <span id="tempoChip" class="chip muted" title="Tempo from the BeatStep's clock. The delay follows it.">– BPM</span>
+    <button id="demoBtn" class="btn ghost" type="button" aria-pressed="false">Play demo loop</button>
+    <button id="panicBtn" class="btn ghost" type="button" title="Stop all sound">Stop all</button>
+  </div>
+</header>
+
+<main class="synth">
+  <div id="startCard" class="start-card">
+    <div>
+      <b>Turn the sound on</b>
+      <span class="hint">Browsers only start audio after a click.</span>
+    </div>
+    <button id="startBtn" class="btn primary" type="button">Start sound</button>
+  </div>
+
+  <section class="voices" aria-label="Voices">
+    <article class="card" id="card-bass" data-inst="bass">
+      <header class="card-head">
+        <span class="led" aria-hidden="true"></span>
+        <h2>Bass</h2>
+        <label class="src">SEQ1 · ch <select data-route="bass" aria-label="Bass MIDI channel"></select></label>
+      </header>
+      <div class="presets" role="radiogroup" aria-label="Bass sound"></div>
+      <div class="knobs4"></div>
+      <div class="note-readout" aria-live="off"></div>
+    </article>
+
+    <article class="card" id="card-melody" data-inst="melody">
+      <header class="card-head">
+        <span class="led" aria-hidden="true"></span>
+        <h2>Melody</h2>
+        <label class="src">SEQ2 · ch <select data-route="melody" aria-label="Melody MIDI channel"></select></label>
+      </header>
+      <div class="presets" role="radiogroup" aria-label="Melody sound"></div>
+      <div class="knobs4"></div>
+      <div class="note-readout" aria-live="off"></div>
+    </article>
+
+    <article class="card" id="card-drums" data-inst="drums">
+      <header class="card-head">
+        <span class="led" aria-hidden="true"></span>
+        <h2>Drums</h2>
+        <label class="src">DRUM · ch <select data-route="drums" aria-label="Drums MIDI channel"></select></label>
+      </header>
+      <div class="presets" role="radiogroup" aria-label="Drum kit"></div>
+      <div class="knobs4"></div>
+      <div class="drum-grid" aria-label="Drum pads"></div>
+    </article>
+
+    <article class="card" id="card-master" data-inst="master">
+      <header class="card-head">
+        <span class="led" aria-hidden="true"></span>
+        <h2>Master</h2>
+      </header>
+      <div class="knobs4"></div>
+      <canvas id="scope" class="scope" width="560" height="140" aria-label="Output waveform"></canvas>
+    </article>
+  </section>
+
+  <section class="card hand-card" id="card-hand" data-inst="hand">
+    <header class="card-head">
+      <span class="led" aria-hidden="true"></span>
+      <h2>Live handpan</h2>
+      <label class="src">Pads · ch <select data-route="hand" aria-label="Handpan MIDI channel"></select></label>
+    </header>
+    <div class="hand-body">
+      <div class="handpan" id="handpan" aria-label="Handpan notes"></div>
+      <div class="hand-side">
+        <div class="row">
+          <label class="field grow">Scale <select id="scaleSel"></select></label>
+          <label class="field">Root <select id="rootSel"></select></label>
+        </div>
+        <div class="knobs4"></div>
+        <p class="hint">Play it with the pads in <b>CNTRL</b> mode, your mouse, or keys <kbd>1</kbd>–<kbd>0</kbd>. Pad 1 is the ding (the centre note).</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="help">
+    <div class="help-keys">
+      <b>No BeatStep handy?</b>
+      <span><kbd>Z</kbd>…<kbd>,</kbd> drum pads 1–8</span>
+      <span><kbd>A</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>E</kbd> <kbd>D</kbd>… play
+        <select id="kbTarget" aria-label="Keyboard plays">
+          <option value="melody">Melody</option>
+          <option value="bass">Bass</option>
+        </select>
+        · octave <kbd>[</kbd> <kbd>]</kbd> <span id="octLabel">4</span></span>
+    </div>
+    <details>
+      <summary>How the BeatStep is wired up</summary>
+      <ul>
+        <li><b>SEQ1</b> plays the bass, <b>SEQ2</b> the melody, <b>DRUM</b> the drum kit (MIDI channels 1, 2 and 10, as the BeatStep sends them by default).</li>
+        <li>In <b>CNTRL</b> mode the 16 knobs control the sound: the top row is Bass and Melody, the bottom row Drums and Master. They use the knobs you taught on the Shortcuts screen (labels K1–K16 show which is which).</li>
+        <li>In CNTRL mode the pads play the live handpan when they send on a channel that isn't 1, 2 or 10. If yours send on channel 10 they play drums instead: change the pads' channel in Arturia MIDI Control Center, or pick their channel above.</li>
+        <li>Shortcuts are paused while this screen is open, so pads don't fire shortcuts while you play.</li>
+      </ul>
+    </details>
+  </section>
+</main>
+
+<div id="toasts" class="toasts" aria-live="assertive"></div>
+
+<script src="synth-engine.js"></script>
+<script src="synth.js"></script>
+</body>
+</html>

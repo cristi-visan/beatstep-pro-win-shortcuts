@@ -749,6 +749,7 @@ function onEvent(ev) {
       }
       break;
     case "autostart": if (st) st.autostart = ev.enabled; break;
+    case "synth": if (st) { st.synth_active = ev.active; renderSynthBanner(); } break;
   }
 }
 
@@ -911,7 +912,12 @@ function describeIdentity(id) {
   return id;
 }
 
+function renderSynthBanner() {
+  $("#synthBanner").hidden = !S.state?.status?.synth_active;
+}
+
 function renderAll() {
+  renderSynthBanner();
   renderStatus();
   renderControls();
   renderInspector();

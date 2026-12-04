@@ -26,6 +26,7 @@ class Engine:
         self.foreground = foreground or executor.backend.foreground_exe
         self.emit = emit or (lambda kind, data: None)
         self.paused = False
+        self.suppressed = lambda: False   # True while the Synth screen is open
         self.ports: list[str] = []
         self.recent_apps: deque[str] = deque(maxlen=15)
         self.current_app = ""
@@ -74,7 +75,7 @@ class Engine:
 
             self.emit("midi", {"identity": ev.identity, "label": describe_identity(ev.identity),
                                "value": ev.value, "press": ev.press, "slot": slot, "port": port})
-            if self.paused or not slot:
+            if self.paused or not slot or self.suppressed():
                 return
 
             if is_encoder_slot(slot) and ev.kind == "cc":

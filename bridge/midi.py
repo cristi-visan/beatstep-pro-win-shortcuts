@@ -78,7 +78,7 @@ class MidiListener:
         for name in wanted - set(self._open):
             try:
                 mi = rtmidi.MidiIn()
-                mi.ignore_types(sysex=False, timing=True, active_sense=True)
+                mi.ignore_types(sysex=False, timing=False, active_sense=True)  # clock is relayed to the synth
                 mi.open_port(names.index(name))
                 mi.set_callback(self._make_cb(name))
                 self._open[name] = mi

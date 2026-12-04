@@ -91,3 +91,20 @@ def test_windows_structs():
     from bridge.actions import platform_win
     assert ctypes.sizeof(platform_win.INPUT) == (40 if ctypes.sizeof(ctypes.c_void_p) == 8 else 28)
     assert isinstance(platform_win.WindowsBackend().foreground_exe(), str)
+
+
+def test_synth_mode_pauses_shortcuts_and_saves_state(app):
+    status, _ = req(app, "/api/synth", "PUT", {"bass": {"preset": "acid", "tone": 0.4}})
+    assert status == 200
+    assert app.store.get()["synth"]["bass"]["preset"] == "acid"
+    assert not app.synth_active()
+    req(app, "/api/synth/heartbeat", "POST", {})
+    assert app.synth_active() and app.engine.suppressed()
+    _, st = req(app, "/api/state")
+    assert st["status"]["synth_active"] is True
+
+
+def test_synth_page_served(app):
+    for f in ("synth.html", "synth.js", "synth-engine.js", "synth.css"):
+        with urllib.request.urlopen(f"http://127.0.0.1:{app.server.port}/{f}") as r:
+            assert r.status == 200 and len(r.read()) > 500

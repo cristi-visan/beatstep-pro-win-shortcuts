@@ -54,13 +54,40 @@ class BridgeApp:
         self.stopping = False
         self.store = ConfigStore()
         self.hub = EventHub()
+        self.raw_hub = EventHub()          # raw MIDI for the Synth screen (fallback path)
+        self.synth_until = 0.0
         self.executor = Executor(get_backend())
         self.engine = Engine(self.store, self.executor, emit=self.hub.emit)
         settings = self.store.get()["settings"]
-        self.midi = MidiListener(self.engine.handle_raw, self.engine.set_ports,
+        self.engine.suppressed = self.synth_active
+        self.midi = MidiListener(self.on_midi, self.engine.set_ports,
                                  match=settings["device_match"]) if use_midi else None
         self.server = BridgeServer(self, settings["port"])
         self.tray = None
+
+    # --------------------------------------------------------------- synth
+    def on_midi(self, msg, port: str = "") -> None:
+        if self.raw_hub.has_clients:
+            self.raw_hub.emit("raw", {"d": list(msg)})
+        self.engine.handle_raw(msg, port)
+
+    def synth_active(self) -> bool:
+        return time.monotonic() < self.synth_until
+
+    def synth_heartbeat(self) -> None:
+        was = self.synth_active()
+        self.synth_until = time.monotonic() + 6.0
+        if not was:
+            self.hub.emit("synth", {"active": True})
+
+    def _synth_watch(self) -> None:
+        last = False
+        while not self.stopping:
+            now = self.synth_active()
+            if last and not now:
+                self.hub.emit("synth", {"active": False})
+            last = now
+            time.sleep(1.0)
 
     # ------------------------------------------------------------ settings
     def on_settings_changed(self, cfg: dict) -> None:
@@ -112,6 +139,7 @@ class BridgeApp:
         self.engine.start_foreground_tracker()
         # warm the Start menu app list (PowerShell takes a few seconds the first time)
         threading.Thread(target=self._warm_start_apps, daemon=True).start()
+        threading.Thread(target=self._synth_watch, daemon=True).start()
 
     def _warm_start_apps(self) -> None:
         try:
