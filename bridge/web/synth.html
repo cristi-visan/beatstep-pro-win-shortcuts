@@ -37,6 +37,22 @@
     <button id="startBtn" class="btn primary" type="button">Start sound</button>
   </div>
 
+  <section class="card viz-card" id="vizCard" aria-label="Visualizer">
+    <header class="card-head">
+      <h2>Visualizer</h2>
+      <div class="legend" aria-hidden="true">
+        <span style="--c:#ff5c3c">Bass</span><span style="--c:#ffb347">Melody</span><span style="--c:#ffd678">Handpan</span><span style="--c:#7fd6ff">Drums</span>
+      </div>
+      <div class="presets viz-modes" role="radiogroup" aria-label="Visualizer view">
+        <button type="button" role="radio" data-mode="rings" aria-checked="true">Rings</button>
+        <button type="button" role="radio" data-mode="spectrum" aria-checked="false">Spectrum</button>
+        <button type="button" role="radio" data-mode="scope" aria-checked="false">Scope</button>
+      </div>
+      <button id="vizFull" class="btn small" type="button">Full screen</button>
+    </header>
+    <canvas id="viz" class="viz" aria-label="Sound visualizer"></canvas>
+  </section>
+
   <section class="voices" aria-label="Voices">
     <article class="card" id="card-bass" data-inst="bass">
       <header class="card-head">
@@ -77,7 +93,6 @@
         <h2>Master</h2>
       </header>
       <div class="knobs4"></div>
-      <canvas id="scope" class="scope" width="560" height="140" aria-label="Output waveform"></canvas>
     </article>
   </section>
 
@@ -126,6 +141,7 @@
 <div id="toasts" class="toasts" aria-live="assertive"></div>
 
 <script src="synth-engine.js"></script>
+<script src="visualizer.js"></script>
 <script src="synth.js"></script>
 </body>
 </html>

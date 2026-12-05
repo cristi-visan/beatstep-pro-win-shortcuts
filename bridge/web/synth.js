@@ -263,10 +263,7 @@ async function startAudio() {
     S.ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
     S.engine = new L.SynthEngine(S.ctx, S.state);
     S.engine.onNote = onEngineNote;
-    S.analyser = S.ctx.createAnalyser();
-    S.analyser.fftSize = 1024;
-    S.engine.clipper.connect(S.analyser);
-    drawScope();
+    S.viz.attach(S.ctx, S.engine.clipper);
   }
   if (S.ctx.state !== "running") await S.ctx.resume();
   $("#startCard").hidden = S.ctx.state === "running";
@@ -292,6 +289,7 @@ function hit(inst, idx, vel, note) {
 function onEngineNote(inst, info) {
   const delay = Math.max(0, (info.t - S.ctx.currentTime) * 1000);
   setTimeout(() => {
+    S.viz && S.viz.event(inst, info);
     flashLed(inst);
     if (inst === "drums") flashEl($(`.drum-grid button[data-i="${info.index}"]`));
     if (inst === "hand") flashEl($(`#handpan button[data-i="${info.index}"]`));
@@ -304,24 +302,6 @@ function flashEl(n, ms = 110) {
   n.classList.add("on");
   clearTimeout(n._t);
   n._t = setTimeout(() => n.classList.remove("on"), ms);
-}
-
-function drawScope() {
-  const cv = $("#scope"), g = cv.getContext("2d"), data = new Float32Array(S.analyser.fftSize);
-  const loop = () => {
-    S.analyser.getFloatTimeDomainData(data);
-    g.clearRect(0, 0, cv.width, cv.height);
-    g.strokeStyle = "#ff8a3d";
-    g.lineWidth = 2;
-    g.beginPath();
-    for (let i = 0; i < data.length; i++) {
-      const x = (i / (data.length - 1)) * cv.width, y = cv.height / 2 - data[i] * cv.height * 0.45;
-      i ? g.lineTo(x, y) : g.moveTo(x, y);
-    }
-    g.stroke();
-    requestAnimationFrame(loop);
-  };
-  loop();
 }
 
 /* ================================================================= MIDI */
@@ -537,6 +517,28 @@ window.addEventListener("keyup", e => {
   held.target === "bass" ? S.engine.bassOff(held.note, t) : S.engine.melodyOff(held.note, t);
 });
 
+/* ============================================================ visualizer */
+function setupViz() {
+  S.viz = new Visualizer($("#viz"));
+  const card = $("#vizCard"), btn = $("#vizFull");
+  const setMode = m => {
+    S.viz.setMode(m);
+    S.state.viz = m;
+    for (const b of document.querySelectorAll(".viz-modes button")) b.setAttribute("aria-checked", String(b.dataset.mode === m));
+  };
+  for (const b of document.querySelectorAll(".viz-modes button")) b.addEventListener("click", () => { setMode(b.dataset.mode); save(); });
+  setMode(S.state.viz || "rings");
+  const toggleFull = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (card.requestFullscreen) card.requestFullscreen().catch(() => toast("Full screen isn't available here."));
+  };
+  btn.addEventListener("click", toggleFull);
+  $("#viz").addEventListener("dblclick", toggleFull);
+  document.addEventListener("fullscreenchange", () => {
+    btn.textContent = document.fullscreenElement ? "Exit full screen" : "Full screen";
+  });
+}
+
 /* ================================================================= misc */
 function toast(msg, kind = "") {
   const t = el("div", { class: `toast ${kind}`, role: kind === "err" ? "alert" : "status", text: msg });
@@ -564,6 +566,7 @@ async function init() {
     toast("Couldn't reach BeatStep Bridge. Is the app running?", "err");
   }
   buildUI();
+  setupViz();
   buildMaps();
   connectMidi();
   listenBridge();
@@ -571,7 +574,7 @@ async function init() {
   setInterval(heartbeat, 2000);
   // any click or key on the page can start audio
   const kick = () => { if (!S.ctx) startAudio(); };
-  document.addEventListener("pointerdown", kick, { once: true });
+  document.addEventListener("click", kick, { once: true });   // after the click, so hiding the start card cannot move the target mid-click
   document.addEventListener("keydown", kick, { once: true });
 }
 

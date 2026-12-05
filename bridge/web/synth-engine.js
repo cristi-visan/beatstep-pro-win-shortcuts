@@ -65,6 +65,7 @@ function defaultState() {
     master: { volume: 0.8, reverb: 0.55, delay: 0.35, drive: 0.15 },
     routing: { bass: 1, melody: 2, drums: 10, hand: 0 },   // hand 0 = any other channel
     keyboard: "melody",
+    viz: "rings",
   };
 }
 

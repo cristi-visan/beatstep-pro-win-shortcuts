@@ -105,6 +105,6 @@ def test_synth_mode_pauses_shortcuts_and_saves_state(app):
 
 
 def test_synth_page_served(app):
-    for f in ("synth.html", "synth.js", "synth-engine.js", "synth.css"):
+    for f in ("synth.html", "synth.js", "synth-engine.js", "synth.css", "visualizer.js"):
         with urllib.request.urlopen(f"http://127.0.0.1:{app.server.port}/{f}") as r:
             assert r.status == 200 and len(r.read()) > 500

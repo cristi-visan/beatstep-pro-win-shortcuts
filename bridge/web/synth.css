@@ -102,3 +102,14 @@ kbd {
   display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 14px; border-radius: var(--radius);
   border: 1px solid var(--line-2); background: var(--panel-2);
 }
+
+/* ------------------------------------------------------------ visualizer */
+.viz-card { margin-bottom: 14px; display: flex; flex-direction: column; }
+.viz-card .card-head { flex-wrap: wrap; }
+.viz-card .card-head h2 { flex: none; margin-right: 6px; }
+.viz-card .viz-modes { margin: 0 0 0 auto; }
+.legend { display: flex; gap: 12px; font-size: 11.5px; color: var(--muted); flex: 1; flex-wrap: wrap; }
+.legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 5px; vertical-align: 0; }
+.viz { width: 100%; height: 320px; display: block; border-radius: 10px; background: #0e0f13; border: 1px solid var(--line); cursor: zoom-in; }
+.viz-card:fullscreen { margin: 0; border-radius: 0; border: 0; padding: 14px 18px 18px; background: #0b0c0f; }
+.viz-card:fullscreen .viz { flex: 1; height: auto; cursor: zoom-out; border: 0; }
