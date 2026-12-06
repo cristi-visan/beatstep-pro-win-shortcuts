@@ -115,7 +115,7 @@ class Visualizer {
 
   _frame(now) {
     requestAnimationFrame(this._frame);
-    if (document.hidden) return;
+    if (document.hidden || !this.cv.clientWidth) return;     // hidden tab or hidden view
     if (this.analyser) {
       this.aL.getFloatFrequencyData(this.freq);
       this.aR.getFloatFrequencyData(this.freqR);
@@ -193,7 +193,7 @@ class Visualizer {
     const life = 1400;
     this.ripples = this.ripples.filter(r => now - r.born < life);
     for (const rp of this.ripples) {
-      const p = (now - rp.born) / life;
+      const p = Math.max(0, (now - rp.born) / life);
       const ease = 1 - Math.pow(1 - p, 3);
       const [r_, g_, b_] = rp.color;
       g.strokeStyle = `rgba(${r_},${g_},${b_},${(1 - p) * 0.45 * Math.min(1, rp.strength)})`;
@@ -273,7 +273,7 @@ class Visualizer {
     const now = performance.now();
     this.ripples = this.ripples.filter(r => now - r.born < 500);
     for (const rp of this.ripples) {
-      const p = (now - rp.born) / 500;
+      const p = Math.max(0, (now - rp.born) / 500);
       const [r_, g_, b_] = rp.color;
       g.fillStyle = `rgba(${r_},${g_},${b_},${(1 - p) * 0.8})`;
       const x = ((rp.angle + Math.PI / 2) / (Math.PI * 2)) * W;
